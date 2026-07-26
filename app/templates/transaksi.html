@@ -58,7 +58,7 @@
                                     Copy
                                 </button>
                                 <button class="btn-edit"
-                                        onclick="document.getElementById('modal-edit-{{ trx.id }}').style.display='block'">
+                                        onclick="bukaModalEdit('{{ trx.id }}', '{{ trx.account_id }}', '{{ trx.subcategory.category_id }}', '{{ trx.subcategory_id }}', '{{ trx.amount }}', '{{ trx.date.strftime('%Y-%m-%d') }}', '{{ trx.note }}')">
                                     Edit
                                 </button>
                                 <form action="{{ url_for('transaksi.hapus_transaksi', transaksi_id=trx.id) }}"
@@ -77,6 +77,7 @@
                 </tbody>
             </table>
         </div>
+        <!-- Modal input transaksi -->
         <div id="modal-transaksi" class="modal">
             <div class="modal-content">
                 <span class="close-btn">&times;</span>
@@ -129,78 +130,52 @@
                 </form>
             </div>
         </div>
-        {% for trx in transactions %}
-            <div id="modal-edit-{{ trx.id }}" class="modal" style="display:none;">
-                <div class="modal-content">
-                    <span class="close-btn"
-                          onclick="document.getElementById('modal-edit-{{ trx.id }}').style.display='none'">&times;</span>
-                    <h2>Edit Transaksi</h2>
-                    <form action="{{ url_for('transaksi.edit_transaksi', transaksi_id=trx.id) }}"
-                          method="POST">
-                        <label for="account_id_{{ trx.id }}">Nama Akun:</label>
-                        <select id="account_id_{{ trx.id }}"
-                                name="account_id"
-                                required
-                                class="form-select">
-                            <option value="" disabled>-- Pilih Akun --</option>
-                            {% for acc in accounts %}
-                                <option value="{{ acc.id }}"
-                                        {% if acc.id == trx.account_id %}selected{% endif %}>
-                                    {{ acc.nama }} (Rp {{ "{:,.0f}".format(acc.balance | float).replace(',', '.') }})
-                                </option>
+        <!-- Modal Edit Reusable -->
+        <div id="modal-edit" class="modal">
+            <div class="modal-content">
+                <span class="close-btn" onclick="document.getElementById('modal-edit').classList.remove('show')">&times;</span>
+                <h2>Edit Transaksi</h2>
+                <form action="" method="POST" id="form-edit-transaksi">
+                    <label for="edit_account_id">Nama Akun:</label>
+                    <select id="edit_account_id" name="account_id" required class="form-select">
+                        <option value="" disabled>-- Pilih Akun --</option>
+                        {% for acc in accounts %}
+                            <option value="{{ acc.id }}">{{ acc.nama }} (Rp {{ "{:,.0f}".format(acc.balance | float).replace(',', '.') }})</option>
+                        {% endfor %}
+                    </select>
+
+                    <label for="edit_kategori">Kategori:</label>
+                    <select id="edit_kategori" name="kategori" required class="form-select">
+                        <option value="" disabled selected>-- Pilih Kategori --</option>
+                        {% for kat in categories %}
+                            <option value="{{ kat.id }}">{{ kat.nama }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <label for="edit_subcategory_id">Sub-Kategori:</label>
+                    <select id="edit_subcategory_id" name="subcategory_id" required class="form-select">
+                        <option value="" disabled selected>-- Pilih Kategori Terlebih Dahulu --</option>
+                        {% for kat in categories %}
+                            {% for sub in kat.subcategories %}
+                                <option value="{{ sub.id }}" class="sub-option" data-category="{{ kat.id }}" style="display: none;">{{ sub.nama }}</option>
                             {% endfor %}
-                        </select>
-                        <label for="kategori_{{ trx.id }}">Kategori:</label>
-                        <select id="kategori_{{ trx.id }}"
-                                name="kategori"
-                                required
-                                class="form-select">
-                            <option value="" disabled>-- Pilih Kategori --</option>
-                            {% for kat in categories %}
-                                <option value="{{ kat.id }}"
-                                        {% if kat.id == trx.subcategory.category_id %}selected{% endif %}>
-                                    {{ kat.nama }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                        <label for="subcategory_id_{{ trx.id }}">Sub-Kategori:</label>
-                        <select id="subcategory_id_{{ trx.id }}"
-                                name="subcategory_id"
-                                required
-                                class="form-select">
-                            <option value="" disabled>-- Pilih Kategori Terlebih Dahulu --</option>
-                            {% for kat in categories %}
-                                {% for sub in kat.subcategories %}
-                                    <option value="{{ sub.id }}"
-                                            class="sub-option"
-                                            data-category="{{ kat.id }}"
-                                            {% if kat.id != trx.subcategory.category_id %}style="display: none;"{% endif %}
-                                            {% if sub.id == trx.subcategory_id %}selected{% endif %}>
-                                        {{ sub.nama }}
-                                    </option>
-                                {% endfor %}
-                            {% endfor %}
-                        </select>
-                        <label for="amount_{{ trx.id }}">Nominal (Rp):</label>
-                        <input type="number"
-                               id="amount_{{ trx.id }}"
-                               name="amount"
-                               required
-                               value="{{ trx.amount }}"
-                               step="0.01">
-                        <label for="date_{{ trx.id }}">Tanggal:</label>
-                        <input type="date"
-                               id="date_{{ trx.id }}"
-                               name="date"
-                               required
-                               value="{{ trx.date.strftime('%Y-%m-%d') }}">
-                        <label for="note_{{ trx.id }}">Detail / Catatan:</label>
-                        <textarea id="note_{{ trx.id }}" name="note" rows="2">{{ trx.note }}</textarea>
-                        <button type="submit" class="btn btn-success">Simpan Perubahan</button>
-                    </form>
-                </div>
+                        {% endfor %}
+                    </select>
+
+                    <label for="edit_amount">Nominal (Rp):</label>
+                    <input type="number" id="edit_amount" name="amount" required step="0.01">
+
+                    <label for="edit_date">Tanggal:</label>
+                    <input type="date" id="edit_date" name="date" required>
+
+                    <label for="edit_note">Detail / Catatan:</label>
+                    <textarea id="edit_note" name="note" rows="2"></textarea>
+
+                    <button type="submit" class="btn btn-success">Simpan Perubahan</button>
+                </form>
             </div>
-        {% endfor %}
+        </div>
+
     {% endblock %}
 
     {% block extra_js %}<script src="{{ url_for('static', filename='js/transaksi.js') }}"></script>{% endblock %}

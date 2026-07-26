@@ -39,26 +39,8 @@ document.addEventListener("DOMContentLoaded", function () {
   setupModal("btn-tambah-transaksi", "modal-transaksi");
 
   /* =========================================
-       Logika Dropdown Menu
-    ========================================= */
-  const kategoriSelect = document.getElementById("kategori");
-  const subkategoriSelect = document.getElementById("subcategory_id");
-  const subOptions = subkategoriSelect.querySelectorAll(".sub-option");
-
-  kategoriSelect.addEventListener("change", function () {
-    const selectedCategoryId = this.value;
-
-    subkategoriSelect.value = "";
-
-    subOptions.forEach(function (opt) {
-      if (opt.getAttribute("data-category") === selectedCategoryId) {
-        opt.style.display = "block";
-      } else {
-        opt.style.display = "none";
-      }
-    });
-  });
-
+     Logika Duplikat Transaksi (Copy)
+   ========================================= */
   window.duplikatTransaksi = function duplikatTransaksi(
     accountId,
     categoryId,
@@ -85,4 +67,65 @@ document.addEventListener("DOMContentLoaded", function () {
 
     document.getElementById("modal-transaksi").classList.add("show");
   };
+
+  /* =========================================
+     Logika Dropdown Menu (Chaining Kategori)
+   ========================================= */
+  function setupKategoriChaining(kategoriSelectId, subkategoriSelectId) {
+    const kategoriSelect = document.getElementById(kategoriSelectId);
+    const subkategoriSelect = document.getElementById(subkategoriSelectId);
+    if (!kategoriSelect || !subkategoriSelect) return;
+    const subOptions = subkategoriSelect.querySelectorAll(".sub-option");
+
+    kategoriSelect.addEventListener("change", function () {
+      const selectedCategoryId = this.value;
+      subkategoriSelect.value = "";
+      subOptions.forEach(function (opt) {
+        if (opt.getAttribute("data-category") === selectedCategoryId) {
+          opt.style.display = "block";
+        } else {
+          opt.style.display = "none";
+        }
+      });
+    });
+  }
+
+  setupKategoriChaining("kategori", "subcategory_id");
+  setupKategoriChaining("edit_kategori", "edit_subcategory_id");
+
+  /* =========================================
+      Logika Buka Modal Edit secara Dinamis
+    ========================================= */
+  window.bukaModalEdit = function bukaModalEdit(
+    id,
+    accountId,
+    categoryId,
+    subcategoryId,
+    amount,
+    date,
+    note
+  ) {
+    const form = document.getElementById("form-edit-transaksi");
+    form.action = `/transaksi/edit/${id}`;
+
+    document.getElementById("edit_account_id").value = accountId;
+    document.getElementById("edit_kategori").value = categoryId;
+
+    // Trigger event change untuk memfilter subkategori
+    const event = new Event("change");
+    document.getElementById("edit_kategori").dispatchEvent(event);
+
+    // Beri jeda 300ms agar sub-opsi ter-render sebelum dipilih
+    setTimeout(() => {
+      document.getElementById("edit_subcategory_id").value = subcategoryId;
+    }, 300);
+
+    document.getElementById("edit_amount").value = amount;
+    document.getElementById("edit_date").value = date;
+    document.getElementById("edit_note").value = note;
+
+    document.getElementById("modal-edit").classList.add("show");
+  };
+
+
 });
