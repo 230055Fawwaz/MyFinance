@@ -30,67 +30,86 @@ def laporan_hasil():
     start_date_str = request.args.get("start_date")
     end_date_str = request.args.get("end_date")
 
-    # 2. KONVERSI WAJIB: Ubah string HTML menjadi objek datetime Python
+    # 2. Konversi Tanggal
     if start_date_str and end_date_str:
-        # Ubah '2026-05-01' menjadi datetime(2026, 5, 1, 0, 0)
         start_date_obj = datetime.strptime(start_date_str, "%Y-%m-%d")
-        # Ubah '2026-05-17' menjadi datetime(2026, 5, 17, 23, 59, 59)
         end_date_raw = datetime.strptime(end_date_str, "%Y-%m-%d")
         end_date_obj = end_date_raw.replace(hour=23, minute=59, second=59)
     else:
-        # Default jika filter kosong (Sama persis dengan dashboard Anda: 30 hari terakhir)
         hari_ini = datetime.now(timezone.utc).replace(tzinfo=None)
         start_date_obj = hari_ini - timedelta(days=30)
         end_date_obj = hari_ini
 
-        # Siapkan string untuk ditampilkan kembali di form HTML
         start_date_str = start_date_obj.strftime("%Y-%m-%d")
         end_date_str = end_date_obj.strftime("%Y-%m-%d")
 
-    # 3. Panggil fungsi pembantu tunggal untuk data agregasi
-    expense_by_category, expense_by_subcategory = ambil_data_agregasi(start_date_obj, end_date_obj)
+    # 3. Ambil data terpisah untuk Pemasukan dan Pengeluaran
+    income_by_category, income_by_subcategory = ambil_data_agregasi(start_date_obj, end_date_obj, transaction_type="income")
+    expense_by_category, expense_by_subcategory = ambil_data_agregasi(start_date_obj, end_date_obj, transaction_type="expense")
+
+    # 4. Hitung Grand Total untuk Ringkasan Laporan
+    total_income = sum(item.total for item in income_by_category)
+    total_expense = sum(item.total for item in expense_by_category)
+    net_income = total_income - total_expense  # Selisih / Laba-Rugi
 
     return render_template(
         "laporan.html",
-        categories=expense_by_category,
-        subcategories=expense_by_subcategory,
+        # Data Pemasukan
+        income_categories=income_by_category,
+        income_subcategories=income_by_subcategory,
+        # Data Pengeluaran
+        expense_categories=expense_by_category,
+        expense_subcategories=expense_by_subcategory,
+        # Summary Angka
+        total_income=total_income,
+        total_expense=total_expense,
+        net_income=net_income,
+        # Filter Date String
         start_date=start_date_str,
         end_date=end_date_str,
     )
 
 
-def ambil_data_agregasi(start_date, end_date):
-    """Fungsi pembantu untuk memfilter dan mengagregasi total pengeluaran"""
+def ambil_data_agregasi(start_date, end_date, transaction_type="expense"):
+    """
+    Fungsi pembantu untuk memfilter dan mengagregasi total transaksi.
+    transaction_type: "expense", "income", atau "all"
+    """
     # Mengonversi string tanggal ke datetime jika dikirim berupa string
     if isinstance(start_date, str) and start_date:
         start_date = datetime.strptime(start_date, "%Y-%m-%d")
     if isinstance(end_date, str) and end_date:
         end_date = datetime.strptime(end_date, "%Y-%m-%d").replace(hour=23, minute=59, second=59)
 
-    # Query 1: Total berdasarkan Kategori Utama
+    # Base Query Kategori Utama
     query = (
         db.session.query(
             Category.nama.label("category_name"),
+            Category.type.label("category_type"),
             func.sum(Transaction.amount).label("total"),
         )
         .join(SubCategory, Transaction.subcategory_id == SubCategory.id)
         .join(Category, SubCategory.category_id == Category.id)
-        .filter(Category.type == "expense")
     )
 
-    # Query 2: Total berdasarkan Subkategori
+    # Base Query Subkategori
     query_sub = (
         db.session.query(
             Category.nama.label("category_name"),
             SubCategory.nama.label("subcategory_name"),
+            Category.type.label("category_type"),
             func.sum(Transaction.amount).label("total"),
         )
         .join(SubCategory, Transaction.subcategory_id == SubCategory.id)
         .join(Category, SubCategory.category_id == Category.id)
-        .filter(Category.type == "expense")
     )
 
-    # Terapkan filter tanggal jika tersedia
+    # Filter berdasarkan Tipe (Expense / Income / All)
+    if transaction_type in ["expense", "income"]:
+        query = query.filter(Category.type == transaction_type)
+        query_sub = query_sub.filter(Category.type == transaction_type)
+
+    # Filter Rentang Tanggal
     if start_date:
         query = query.filter(Transaction.date >= start_date)
         query_sub = query_sub.filter(Transaction.date >= start_date)
@@ -98,10 +117,10 @@ def ambil_data_agregasi(start_date, end_date):
         query = query.filter(Transaction.date <= end_date)
         query_sub = query_sub.filter(Transaction.date <= end_date)
 
-    # Eksekusi query dengan pengelompokan dan pengurutan yang konsisten
-    categories = query.group_by(Category.id, Category.nama).order_by(func.sum(Transaction.amount).desc()).all()
+    # Pengelompokan & Pengurutan
+    categories = query.group_by(Category.id, Category.nama, Category.type).order_by(func.sum(Transaction.amount).desc()).all()
     subcategories = (
-        query_sub.group_by(Category.id, Category.nama, SubCategory.id, SubCategory.nama)
+        query_sub.group_by(Category.id, Category.nama, SubCategory.id, SubCategory.nama, Category.type)
         .order_by(Category.nama, func.sum(Transaction.amount).desc())
         .all()
     )
