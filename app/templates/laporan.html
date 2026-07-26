@@ -76,24 +76,24 @@
                     <a href="{{ url_for('laporan.download_pdf', start_date=request.args.get('start_date', '') , end_date=request.args.get('end_date', '')) }}"
                        class="btn-download pdf-btn">📄 Export PDF</a>
                 </div>
+                <!-- Kartu ringkasan -->
+                <div class="summary-cards" style="display: flex; gap: 15px; margin-bottom: 20px;">
+                    <div class="card income-card" style="flex: 1; padding: 15px; background: #e6f4ea; border-radius: 8px;">
+                        <h3>Total Pemasukan</h3>
+                        <p style="font-size: 1.5rem; color: #137333; font-weight: bold;">Rp {{ "{:,.2f}".format(total_income) }}</p>
+                    </div>
+                    <div class="card expense-card" style="flex: 1; padding: 15px; background: #fce8e6; border-radius: 8px;">
+                        <h3>Total Pengeluaran</h3>
+                        <p style="font-size: 1.5rem; color: #c5221f; font-weight: bold;">Rp {{ "{:,.2f}".format(total_expense) }}</p>
+                    </div>
+                    <div class="card net-card" style="flex: 1; padding: 15px; background: #e8f0fe; border-radius: 8px;">
+                        <h3>Selisih (Laba/Rugi)</h3>
+                        <p style="font-size: 1.5rem; color: {{ '#1a73e8' if net_income >= 0 else '#c5221f' }}; font-weight: bold;">
+                            Rp {{ "{:,.2f}".format(net_income) }}
+                        </p>
+                    </div>
+                </div>
             {% endif %}
-            <!-- Kartu ringkasan -->
-             <div class="summary-cards" style="display: flex; gap: 15px; margin-bottom: 20px;">
-                <div class="card income-card" style="flex: 1; padding: 15px; background: #e6f4ea; border-radius: 8px;">
-                    <h3>Total Pemasukan</h3>
-                    <p style="font-size: 1.5rem; color: #137333; font-weight: bold;">Rp {{ "{:,.2f}".format(total_income) }}</p>
-                </div>
-                <div class="card expense-card" style="flex: 1; padding: 15px; background: #fce8e6; border-radius: 8px;">
-                    <h3>Total Pengeluaran</h3>
-                    <p style="font-size: 1.5rem; color: #c5221f; font-weight: bold;">Rp {{ "{:,.2f}".format(total_expense) }}</p>
-                </div>
-                <div class="card net-card" style="flex: 1; padding: 15px; background: #e8f0fe; border-radius: 8px;">
-                    <h3>Selisih (Laba/Rugi)</h3>
-                    <p style="font-size: 1.5rem; color: {{ '#1a73e8' if net_income >= 0 else '#c5221f' }}; font-weight: bold;">
-                        Rp {{ "{:,.2f}".format(net_income) }}
-                    </p>
-                </div>
-            </div>
             <!-- Tabel Laporan -->
             <div class="table-responsive">
                 <!-- Cek apakah ada data di dalam list categories -->
